@@ -1,0 +1,729 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Sourcing Mate — 항목 직접 손보기 가이드</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Apple SD Gothic Neo", sans-serif;
+    background: #f8fafc;
+    color: #1e293b;
+    line-height: 1.6;
+    padding: 40px 20px;
+  }
+  /* 앵커 점프 시 위쪽 여유 — 섹션이 화면 최상단에 너무 붙어 보이지 않게 */
+  .step { scroll-margin-top: 24px; }
+  /* TOC 항목 클릭 가능 표시 */
+  .toc a {
+    color: inherit;
+    text-decoration: none;
+    border-bottom: 1px dashed transparent;
+    transition: color .12s, border-color .12s;
+  }
+  .toc a:hover {
+    color: #2563eb;
+    border-bottom-color: #93c5fd;
+  }
+  .container { max-width: 720px; margin: 0 auto; }
+
+  h1 { font-size: 24px; font-weight: 700; margin-bottom: 8px; color: #0f172a; }
+  .lede { font-size: 14px; color: #475569; margin-bottom: 8px; }
+  .subtitle { font-size: 13px; color: #64748b; margin-bottom: 32px; }
+
+  /* Section card */
+  .step {
+    background: white;
+    border-radius: 16px;
+    padding: 24px;
+    margin-bottom: 24px;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+    border: 1px solid #e2e8f0;
+  }
+  .step-header {
+    display: flex; align-items: center; gap: 12px; margin-bottom: 8px;
+  }
+  .step-number {
+    width: 32px; height: 32px; border-radius: 50%;
+    background: #3b82f6; color: white;
+    display: flex; align-items: center; justify-content: center;
+    font-weight: 700; font-size: 14px; flex-shrink: 0;
+  }
+  .step-title { font-size: 17px; font-weight: 600; }
+  .step-desc {
+    font-size: 14px; color: #475569; margin: 4px 0 16px 44px;
+  }
+  .step-quote {
+    font-size: 13px; color: #64748b; font-style: italic;
+    background: #f1f5f9; padding: 10px 14px; border-left: 3px solid #94a3b8;
+    border-radius: 0 8px 8px 0; margin: 0 0 16px 44px;
+  }
+  .step-quote strong { color: #475569; font-style: normal; }
+
+  /* Sidepanel mock — 실제 dist/sidepanel과 닮은 350px 폭 미니 패널 */
+  .sp-frame {
+    width: 360px; max-width: 100%;
+    margin: 0 auto;
+    background: #f9fafb;
+    border: 1px solid #d1d5db;
+    border-radius: 12px;
+    overflow: hidden;
+    font-size: 13px;
+    color: #111827;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.06);
+  }
+  .sp-header {
+    padding: 12px 16px;
+    background: white;
+    border-bottom: 1px solid #e5e7eb;
+  }
+  .sp-header h3 { font-size: 14px; font-weight: 700; }
+  .sp-header .sub { font-size: 11px; color: #6b7280; margin-top: 2px; }
+  .sp-tabs { display: flex; background: white; border-bottom: 1px solid #e5e7eb; padding: 0 8px; }
+  .sp-tab {
+    flex: 1; padding: 8px 0;
+    font-size: 12px; font-weight: 500;
+    color: #6b7280; text-align: center;
+    border-bottom: 2px solid transparent;
+  }
+  .sp-tab.active { color: #2563eb; border-bottom-color: #2563eb; font-weight: 600; }
+  .sp-body { padding: 12px 12px 16px; }
+
+  .sp-section-h { font-size: 11px; font-weight: 600; color: #6b7280; text-transform: uppercase; letter-spacing: 0.03em; margin-bottom: 6px; }
+
+  /* Field rows — 실제 grid: 110px 1fr 8px 52px */
+  .sp-field-list { list-style: none; padding: 0 4px; margin: 0; }
+  .sp-row {
+    display: grid;
+    grid-template-columns: 90px 1fr 8px 52px;
+    gap: 4px;
+    align-items: center;
+    padding: 6px 0;
+    border-bottom: 1px solid #f1f3f5;
+  }
+  .sp-row:last-child { border-bottom: 0; }
+  .sp-key {
+    color: #6b7280; text-align: right; padding-right: 4px;
+    font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .sp-input {
+    border: 1px solid transparent;
+    background: transparent;
+    padding: 3px 6px;
+    border-radius: 4px;
+    font-size: 12px;
+    color: #111827;
+    min-height: 24px;
+    line-height: 1.4;
+    word-break: break-all;
+  }
+  .sp-input.placeholder { color: #9ca3af; font-style: italic; }
+  .sp-input.placeholder.warn { color: #b45309; }
+  .sp-input.url { font-family: ui-monospace, "SFMono-Regular", Menlo, monospace; font-size: 11px; }
+  .sp-input.focused { border-color: #2563eb; background: #fff; box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12); }
+  .sp-input.hover-edge { border-color: #e5e7eb; background: #fff; }
+  .sp-dot {
+    width: 6px; height: 6px; border-radius: 50%;
+    justify-self: center;
+  }
+  .sp-dot.edited { background: #3b6cf5; }
+  .sp-actions {
+    display: flex; gap: 2px;
+    justify-content: flex-end;
+  }
+  .sp-btn-icon {
+    width: 22px; height: 22px;
+    background: transparent;
+    border-radius: 4px;
+    color: #6b7280;
+    font-size: 12px;
+    display: inline-flex; align-items: center; justify-content: center;
+  }
+  .sp-btn-icon.clear-hover { background: #fee2e2; color: #dc2626; }
+  .sp-btn-icon.repick-hover { background: #eef0f3; color: #111827; }
+
+  /* Highlight ring for callouts on UI parts */
+  .sp-row.highlight { position: relative; }
+  .sp-row.highlight::before {
+    content: "";
+    position: absolute;
+    inset: 2px -4px;
+    border: 2px solid #ef4444;
+    border-radius: 6px;
+    pointer-events: none;
+    animation: pulse-ring 1.6s ease-in-out infinite;
+  }
+  @keyframes pulse-ring {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.45; }
+  }
+
+  /* Callout label connecting the mock and the explanation */
+  .callout {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    background: #fef2f2;
+    color: #b91c1c;
+    border: 1px solid #fecaca;
+    padding: 3px 10px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 600;
+    margin-top: 12px;
+  }
+  .callout::before { content: "👀"; }
+
+  /* Big skip button mock */
+  .sp-skip-btn {
+    display: inline-flex; align-items: center; justify-content: center;
+    padding: 8px 14px;
+    border: 1px solid #d1d5db;
+    border-radius: 6px;
+    background: white;
+    color: #2563eb;
+    font-size: 12px;
+    font-weight: 500;
+    margin-top: 8px;
+  }
+
+  /* Step indicator — 실제 styles.css의 .sm-steps 그대로 차용 */
+  .sp-steps {
+    display: flex;
+    align-items: center;
+    padding: 4px 0 12px;
+    margin-bottom: 12px;
+    border-bottom: 1px solid #f3f4f6;
+  }
+  .sp-step {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    font-size: 11px;
+    color: #9ca3af;
+    white-space: nowrap;
+  }
+  .sp-step-num {
+    width: 18px; height: 18px; border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 10px; font-weight: 600;
+    background: #e5e7eb; color: #9ca3af;
+    flex-shrink: 0;
+  }
+  .sp-step.active .sp-step-num { background: #2563eb; color: white; }
+  .sp-step.active { color: #2563eb; font-weight: 600; }
+  .sp-step.done .sp-step-num { background: #d1fae5; color: #065f46; }
+  .sp-step.done { color: #065f46; }
+  .sp-step-line {
+    flex: 1; height: 1px; background: #e5e7eb;
+    margin: 0 4px; min-width: 8px;
+  }
+  .sp-step-line.done { background: #86efac; }
+
+  /* 섹션 h2 (작은 회색 대문자) */
+  .sp-h2 {
+    font-size: 12px; font-weight: 600;
+    color: #6b7280;
+    text-transform: uppercase; letter-spacing: 0.03em;
+    margin: 0 0 6px;
+  }
+
+  /* 파란 안내 박스 — sm-status-info */
+  .sp-status-info {
+    background: #dbeafe;
+    color: #1e40af;
+    padding: 10px 12px;
+    border-radius: 6px;
+    font-size: 13px;
+    line-height: 1.5;
+    margin-bottom: 12px;
+  }
+  .sp-status-info strong { font-weight: 700; }
+
+  /* 회색 외곽선 secondary 버튼 — sm-btn-secondary */
+  .sp-btn-secondary {
+    display: inline-flex; align-items: center; justify-content: center;
+    padding: 8px 14px;
+    border: 1px solid #d1d5db;
+    border-radius: 6px;
+    background: white;
+    color: #2563eb;
+    font-size: 12px;
+    font-weight: 500;
+    cursor: default;
+  }
+  /* 가이드용 — 이 버튼이 핵심임을 부드럽게 강조 */
+  .highlight-btn {
+    position: relative;
+    box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.55);
+    animation: btn-pulse 2.2s ease-in-out infinite;
+  }
+  @keyframes btn-pulse {
+    0%, 100% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0); }
+    50% { box-shadow: 0 0 0 4px rgba(239, 68, 68, 0.18); }
+  }
+
+  /* 하단 구분선 + 흐릿한 섹션 (시각적으로만) */
+  .sp-divider {
+    border-top: 1px solid #e5e7eb;
+    margin: 16px 0 12px;
+  }
+  .sp-faded-section { opacity: 0.45; }
+  .sp-faded-h2 {
+    width: 80px; height: 11px;
+    background: #cbd5e1; border-radius: 3px;
+    margin-bottom: 8px;
+  }
+  .sp-faded-line {
+    height: 8px;
+    background: #e2e8f0; border-radius: 3px;
+    margin-bottom: 4px;
+  }
+  .sp-faded-line.short { width: 60%; }
+  .sp-faded-btn {
+    width: 110px; height: 28px;
+    border: 1px solid #e2e8f0;
+    border-radius: 6px;
+    background: white;
+    margin-top: 8px;
+  }
+
+  /* "이전 vs 지금" two-up */
+  .compare {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+    margin-top: 8px;
+  }
+  .compare-col h4 {
+    font-size: 12px; font-weight: 600;
+    margin-bottom: 6px;
+  }
+  .compare-col.before h4 { color: #94a3b8; }
+  .compare-col.after h4 { color: #16a34a; }
+  .compare-mini {
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-radius: 8px;
+    padding: 10px;
+    font-size: 12px;
+    line-height: 1.55;
+  }
+  .compare-col.before .compare-mini { color: #64748b; }
+
+  /* Reassurance box */
+  .reassure {
+    background: #f0fdf4;
+    border: 1px solid #bbf7d0;
+    border-radius: 10px;
+    padding: 12px 14px;
+    font-size: 13px;
+    color: #166534;
+    margin-top: 16px;
+  }
+  .reassure strong { display: block; margin-bottom: 4px; color: #14532d; }
+
+  .tip {
+    background: #fffbeb;
+    border: 1px solid #fde68a;
+    border-radius: 10px;
+    padding: 12px 14px;
+    font-size: 13px;
+    color: #854d0e;
+    margin-top: 12px;
+  }
+  .tip strong { color: #713f12; }
+
+  .visual-wrap { margin: 16px 0 8px 44px; }
+
+  /* Section nav at top */
+  .toc {
+    background: white;
+    border: 1px solid #e2e8f0;
+    border-radius: 12px;
+    padding: 14px 18px;
+    margin-bottom: 28px;
+  }
+  .toc h3 { font-size: 12px; font-weight: 600; color: #64748b; text-transform: uppercase; letter-spacing: 0.04em; margin-bottom: 8px; }
+  .toc ol { margin-left: 18px; font-size: 14px; color: #334155; }
+  .toc li { margin-bottom: 4px; }
+
+  /* Footer */
+  footer {
+    text-align: center;
+    color: #94a3b8;
+    font-size: 12px;
+    margin-top: 32px;
+    padding-top: 16px;
+    border-top: 1px solid #e2e8f0;
+  }
+
+  @media (max-width: 480px) {
+    body { padding: 20px 12px; }
+    .step-desc, .step-quote { margin-left: 0; }
+    .visual-wrap { margin-left: 0; }
+    .compare { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+<div class="container">
+
+<h1>Sourcing Mate — 항목 직접 손보기</h1>
+<p class="lede">유미님 피드백 반영 사항을 한 페이지로 정리했습니다.</p>
+<p class="subtitle">2026-05-07 업데이트 · 수집 탭에서 시트로 옮기기 직전 단계의 변화</p>
+
+<div class="toc">
+  <h3>이번 가이드에 담긴 것</h3>
+  <ol>
+    <li><a href="#f1">후보자 이력서 <strong>URL이 다를 때 직접 고치기</strong></a></li>
+    <li><a href="#f2">항목 값을 <strong>클릭 말고 그냥 타이핑으로 입력</strong></a></li>
+    <li><a href="#f3">비우고 싶은 항목은 <strong>✕ 또는 “이 항목 건너뛰기”</strong></a></li>
+  </ol>
+</div>
+
+<!-- ─────────────────────── F1 ─────────────────────── -->
+<section class="step" id="f1">
+  <div class="step-header">
+    <div class="step-number">1</div>
+    <div class="step-title">URL이 다르면 그 자리에서 고쳐 쓰기</div>
+  </div>
+  <div class="step-desc">
+    수집 탭이 후보자 페이지 URL을 자동으로 채워넣어요. 그런데 그 URL이
+    <em>이 후보자의 개인 이력서</em>가 아니라 <em>리멤버 공고 폴더</em>로 가는 경우가 있죠.
+    이제 그 자리에서 <strong>직접 고쳐 쓸 수 있어요.</strong>
+  </div>
+
+  <div class="step-quote">
+    <strong>유미님 요청:</strong> &ldquo;현재는 링크가 리멤버 공고 폴더로 랜딩되어 있어
+    후보자 개인 이력서로 접속되게끔 반영해 주시면 감사하겠습니다.&rdquo;
+  </div>
+
+  <div class="visual-wrap">
+    <div class="sp-frame">
+      <div class="sp-header">
+        <h3>Sourcing Mate</h3>
+        <div class="sub">수집 탭 — 항목별 위치</div>
+      </div>
+      <div class="sp-tabs">
+        <div class="sp-tab">판단</div>
+        <div class="sp-tab active">수집</div>
+        <div class="sp-tab">설정</div>
+      </div>
+      <div class="sp-body">
+        <div class="sp-section-h">항목별 위치</div>
+        <ul class="sp-field-list">
+          <li class="sp-row">
+            <span class="sp-key">이름</span>
+            <span class="sp-input">김후보</span>
+            <span class="sp-dot"></span>
+            <span class="sp-actions">
+              <span class="sp-btn-icon">📍</span>
+              <span class="sp-btn-icon">✕</span>
+            </span>
+          </li>
+          <li class="sp-row highlight">
+            <span class="sp-key">이력서 URL</span>
+            <span class="sp-input url focused">career.rememberapp.co.kr/profiles/145100</span>
+            <span class="sp-dot edited"></span>
+            <span class="sp-actions">
+              <span class="sp-btn-icon clear-hover">✕</span>
+            </span>
+          </li>
+          <li class="sp-row">
+            <span class="sp-key">회사</span>
+            <span class="sp-input">현재 회사</span>
+            <span class="sp-dot"></span>
+            <span class="sp-actions">
+              <span class="sp-btn-icon">📍</span>
+              <span class="sp-btn-icon">✕</span>
+            </span>
+          </li>
+        </ul>
+      </div>
+    </div>
+    <div class="callout">URL 칸을 클릭하면 그 자리에서 바로 수정돼요</div>
+  </div>
+
+  <div class="compare">
+    <div class="compare-col before">
+      <h4>전</h4>
+      <div class="compare-mini">
+        URL이 공고 폴더로 잡혀도 그대로 시트에 들어감 → 시트에서 일일이 고쳐야 함
+      </div>
+    </div>
+    <div class="compare-col after">
+      <h4>지금</h4>
+      <div class="compare-mini">
+        URL 칸을 클릭하면 그 자리에서 편집 가능 → 개인 이력서 링크를 붙여넣고 그대로 시트에 저장
+      </div>
+    </div>
+  </div>
+
+  <div class="tip">
+    <strong>💡 팁 — 직접 입력한 항목은 표시돼요</strong><br>
+    URL을 직접 수정하면 오른쪽에 <span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:#3b6cf5;vertical-align:middle;"></span> 작은 파란 점이 떠요.
+    “이 칸은 내가 직접 입력했어요” 표시예요. ✕를 누르면 자동값으로 다시 돌아갑니다.
+  </div>
+
+  <div class="reassure">
+    <strong>🛡️ 안심하세요</strong>
+    잘못 붙여넣어도 ✕ 버튼 한 번이면 자동값으로 되돌아가요. 시트에 저장하기 전까지는 시트에 아무 영향도 없습니다.
+  </div>
+</section>
+
+<!-- ─────────────────────── F2 ─────────────────────── -->
+<section class="step" id="f2">
+  <div class="step-header">
+    <div class="step-number">2</div>
+    <div class="step-title">클릭 말고 그냥 타이핑으로 입력</div>
+  </div>
+  <div class="step-desc">
+    예전엔 항목 값이 잘못 잡혀 있으면 “다시 선택” 📍을 눌러 페이지에서 다시 클릭해야 했어요.
+    이제는 <strong>값 칸을 클릭하면 그 자리에서 바로 타이핑</strong>으로 고칠 수 있어요.
+  </div>
+
+  <div class="step-quote">
+    <strong>유미님 요청:</strong> &ldquo;항목 위치 선택할 때 클릭 외에 직접 입력할 수 있는 것도
+    반영 가능할까요? 입력하는 게 더 빠른 부분도 있는 것 같아 문의드립니다.&rdquo;
+  </div>
+
+  <div class="visual-wrap">
+    <div class="sp-frame">
+      <div class="sp-header">
+        <h3>Sourcing Mate</h3>
+        <div class="sub">수집 탭 — 항목별 위치</div>
+      </div>
+      <div class="sp-tabs">
+        <div class="sp-tab">판단</div>
+        <div class="sp-tab active">수집</div>
+        <div class="sp-tab">설정</div>
+      </div>
+      <div class="sp-body">
+        <div class="sp-section-h">항목별 위치</div>
+        <ul class="sp-field-list">
+          <li class="sp-row">
+            <span class="sp-key">이름</span>
+            <span class="sp-input">김후보</span>
+            <span class="sp-dot"></span>
+            <span class="sp-actions">
+              <span class="sp-btn-icon">📍</span>
+              <span class="sp-btn-icon">✕</span>
+            </span>
+          </li>
+          <li class="sp-row highlight">
+            <span class="sp-key">현재 직무</span>
+            <span class="sp-input focused">시니어 백엔드 엔지니어</span>
+            <span class="sp-dot edited"></span>
+            <span class="sp-actions">
+              <span class="sp-btn-icon">📍</span>
+              <span class="sp-btn-icon">✕</span>
+            </span>
+          </li>
+          <li class="sp-row">
+            <span class="sp-key">연차</span>
+            <span class="sp-input">8년</span>
+            <span class="sp-dot"></span>
+            <span class="sp-actions">
+              <span class="sp-btn-icon">📍</span>
+              <span class="sp-btn-icon">✕</span>
+            </span>
+          </li>
+        </ul>
+      </div>
+    </div>
+    <div class="callout">값 칸을 클릭 → 바로 타이핑</div>
+  </div>
+
+  <div class="compare">
+    <div class="compare-col before">
+      <h4>전</h4>
+      <div class="compare-mini">
+        값 수정하려면 📍을 누르고 → 페이지에서 정확한 위치를 다시 클릭해야 함
+      </div>
+    </div>
+    <div class="compare-col after">
+      <h4>지금</h4>
+      <div class="compare-mini">
+        값 칸을 클릭 → 커서가 들어감 → 그냥 타이핑/지우기로 바로 수정
+      </div>
+    </div>
+  </div>
+
+  <div class="tip">
+    <strong>💡 팁 — 위치 자체를 바꾸려면 📍</strong><br>
+    이번 후보자만 값을 살짝 다듬는 거면 <strong>타이핑</strong>이 빠릅니다.
+    “앞으로 모든 후보자에서 이 항목의 위치를 다른 곳으로 바꾸겠다”는 의미면 📍(다시 선택)을 쓰세요.
+    ✕는 “이 후보자에선 이 항목 비우기” (다음 후보자엔 영향 없음).
+  </div>
+
+  <div class="reassure">
+    <strong>🛡️ 안심하세요</strong>
+    한글 입력 중 Enter를 쳐도 마지막 글자가 잘리지 않으니 자유롭게 입력하세요.
+  </div>
+</section>
+
+<!-- ─────────────────────── F3 ─────────────────────── -->
+<section class="step" id="f3">
+  <div class="step-header">
+    <div class="step-number">3</div>
+    <div class="step-title">없는 항목은 비워서 보내기</div>
+  </div>
+  <div class="step-desc">
+    어떤 후보자는 특정 항목 정보가 페이지에 없을 수 있죠 (예: 학력란이 비어있는 프로필).
+    이제는 <strong>아무거나 입력하고 시트에서 지우는 대신, 그 자리에서 “이 프로필엔 없음”으로 비워둘 수 있어요.</strong>
+  </div>
+
+  <div class="step-quote">
+    <strong>유미님 요청:</strong> &ldquo;선택할 때 입력을 아예 안 하고 넘기고 싶을 때도 있어요.
+    입력을 무조건 하고 시트 옮기기 때 해당 항목을 삭제하는 것이 더 불편한 것 같아
+    입력 안 한 버튼을 클릭하면 해당 셀 값이 미반영될 수 있도록 할 수 있을지도 문의드립니다.&rdquo;
+  </div>
+
+  <h4 style="font-size:14px;margin:18px 0 8px 44px;color:#0f172a;">상황 A — 위치는 잡혀 있는데 “이 후보자엔 없는 항목”</h4>
+
+  <div class="visual-wrap">
+    <div class="sp-frame">
+      <div class="sp-header">
+        <h3>Sourcing Mate</h3>
+        <div class="sub">수집 탭 — 항목별 위치</div>
+      </div>
+      <div class="sp-tabs">
+        <div class="sp-tab">판단</div>
+        <div class="sp-tab active">수집</div>
+        <div class="sp-tab">설정</div>
+      </div>
+      <div class="sp-body">
+        <div class="sp-section-h">항목별 위치</div>
+        <ul class="sp-field-list">
+          <li class="sp-row">
+            <span class="sp-key">이름</span>
+            <span class="sp-input">김후보</span>
+            <span class="sp-dot"></span>
+            <span class="sp-actions">
+              <span class="sp-btn-icon">📍</span>
+              <span class="sp-btn-icon">✕</span>
+            </span>
+          </li>
+          <li class="sp-row highlight">
+            <span class="sp-key">학력</span>
+            <span class="sp-input placeholder warn">─ (비웠음)</span>
+            <span class="sp-dot edited"></span>
+            <span class="sp-actions">
+              <span class="sp-btn-icon">📍</span>
+            </span>
+          </li>
+          <li class="sp-row">
+            <span class="sp-key">회사</span>
+            <span class="sp-input">현재 회사</span>
+            <span class="sp-dot"></span>
+            <span class="sp-actions">
+              <span class="sp-btn-icon">📍</span>
+              <span class="sp-btn-icon">✕</span>
+            </span>
+          </li>
+        </ul>
+      </div>
+    </div>
+    <div class="callout">✕를 누르면 “이 프로필엔 없음” 상태로 시트에 빈 칸이 저장돼요</div>
+  </div>
+
+  <h4 style="font-size:14px;margin:24px 0 8px 44px;color:#0f172a;">상황 B — 항목 위치를 클릭으로 고르는 중에 “이 항목은 그냥 넘기기”</h4>
+
+  <div class="step-desc" style="margin-top:0;">
+    📍로 위치를 다시 고르는 중인데 페이지에 그 항목이 아예 없다면, 안내 박스 아래에 뜨는 <strong>“이 프로필엔 없음 (이 항목 건너뛰기)”</strong> 버튼을 누르세요.
+    이 항목 자리는 정하지 않고 다음으로 넘어갑니다.
+  </div>
+
+  <div class="visual-wrap">
+    <div class="sp-frame">
+      <div class="sp-header">
+        <h3>Sourcing Mate</h3>
+      </div>
+      <div class="sp-tabs">
+        <div class="sp-tab">판단</div>
+        <div class="sp-tab active">수집</div>
+        <div class="sp-tab">설정</div>
+      </div>
+      <div class="sp-body">
+        <!-- Step indicator: ✓로그인 ─ ✓시트 ─ ❸항목 선택 ─ ④저장 -->
+        <div class="sp-steps">
+          <div class="sp-step done"><span class="sp-step-num">✓</span>로그인</div>
+          <div class="sp-step-line done"></div>
+          <div class="sp-step done"><span class="sp-step-num">✓</span>시트</div>
+          <div class="sp-step-line done"></div>
+          <div class="sp-step active"><span class="sp-step-num">3</span>항목 선택</div>
+          <div class="sp-step-line"></div>
+          <div class="sp-step"><span class="sp-step-num">4</span>저장</div>
+        </div>
+
+        <h2 class="sp-h2">항목 위치 선택 중…</h2>
+        <div class="sp-status-info">페이지에서 “<strong>재컨택일 (수기등록)</strong>” 에 해당하는 텍스트를 클릭하세요.</div>
+        <button class="sp-btn-secondary highlight-btn">이 프로필엔 없음 (이 항목 건너뛰기)</button>
+
+        <!-- 하단 "판단 품질 개선" 섹션 — 시각적으로만 희미하게 -->
+        <div class="sp-divider"></div>
+        <div class="sp-faded-section" aria-hidden="true">
+          <div class="sp-faded-h2"></div>
+          <div class="sp-faded-line"></div>
+          <div class="sp-faded-line short"></div>
+          <div class="sp-faded-btn"></div>
+        </div>
+      </div>
+    </div>
+    <div class="callout">이 버튼을 누르면 이 항목은 자리 정하지 않고 다음으로 넘어가요</div>
+  </div>
+
+  <div class="compare">
+    <div class="compare-col before">
+      <h4>전</h4>
+      <div class="compare-mini">
+        없는 항목은 아무거나 입력 → 시트로 옮긴 후 그 칸을 직접 지움
+      </div>
+    </div>
+    <div class="compare-col after">
+      <h4>지금</h4>
+      <div class="compare-mini">
+        ✕ 또는 “이 항목 건너뛰기” 한 번 → 시트엔 그 칸만 빈 채로 깔끔하게 저장
+      </div>
+    </div>
+  </div>
+
+  <div class="tip">
+    <strong>💡 표시 보는 법</strong><br>
+    값 자리에 <strong style="color:#b45309;font-style:italic;">─ (비웠음)</strong>이라고 노란빛 글씨로 떠 있으면 “내가 의도적으로 비운 것”이에요.
+    회색의 <em>─ (없음)</em>은 “자동 추출이 값을 못 찾은 상태”인데, 이 경우도 시트엔 빈 칸으로 저장됩니다.
+  </div>
+
+  <div class="reassure">
+    <strong>🛡️ 안심하세요</strong>
+    ✕로 비운 건 <strong>이 후보자에서만</strong>이에요. 다음 후보자에선 그 항목이 정상으로 다시 자동 추출됩니다.
+    “항목 위치 자체를 바꾼 게 아니라 이번 후보자만 비운 것”이라고 보시면 돼요.
+  </div>
+</section>
+
+<!-- ─────────────────────── 마무리 ─────────────────────── -->
+<section class="step" style="background:#f0f9ff;border-color:#bae6fd;">
+  <div class="step-header">
+    <div class="step-number" style="background:#0ea5e9;">✓</div>
+    <div class="step-title">정리 — 어떤 버튼이 어떤 의미인가요?</div>
+  </div>
+  <ul style="margin:0 0 0 60px;font-size:14px;color:#0c4a6e;line-height:1.9;">
+    <li><strong>값 칸 클릭 + 타이핑</strong> &nbsp;→&nbsp; 이번 후보자만 그 값을 고쳐서 시트에 저장</li>
+    <li><strong>✕ (비우기)</strong> &nbsp;→&nbsp; 이번 후보자만 이 항목을 비워서 시트에 빈 칸으로 저장</li>
+    <li><strong>📍 (다시 선택)</strong> &nbsp;→&nbsp; <em>앞으로 모든 후보자</em>에서 이 항목의 위치를 다른 곳으로 바꿈</li>
+    <li><strong>이 항목 건너뛰기</strong> &nbsp;→&nbsp; (위치 고르는 중일 때만 보임) 이 항목 자리는 정하지 않고 넘어가기</li>
+    <li><span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:#3b6cf5;vertical-align:middle;"></span> 작은 파란 점 &nbsp;→&nbsp; “이 칸은 내가 직접 입력했음” 표시</li>
+  </ul>
+</section>
+
+<footer>
+  Sourcing Mate · 2026-05-07 · 변경된 항목만 정리한 사용 가이드<br>
+  설치가 아직이라면 <a href="./" style="color:#3b82f6;">설치 가이드</a>를 먼저 확인해 주세요.
+</footer>
+
+</div>
+</body>
+</html>
